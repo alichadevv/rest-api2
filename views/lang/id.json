@@ -12,13 +12,13 @@
   },
 
   "about": {
-    "title": "Tentang RHNX",
-    "description": "RHNX adalah platform modern untuk membangun website dengan cepat dan efisien. Semua dirancang untuk kecepatan dan kesederhanaan."
+    "title": "Tentang KYUU",
+    "description": "KYUU adalah platform modern untuk membangun website dengan cepat dan efisien. Semua dirancang untuk kecepatan dan kesederhanaan."
   },
 
   "ecosystem": {
-    "subtitle": "Ekosistem rhnx-api",
-    "title": "Ekosistem rhnx-api",
+    "subtitle": "Ekosistem kyuuapi",
+    "title": "Ekosistem kyuuapi",
     "description": "AI, Pengunduh, Pencarian, Alat, dan lainnya terhubung dalam satu platform REST API modern."
   },
 
@@ -119,6 +119,6 @@
     "docs": "Dokumentasi",
     "pricing": "Harga",
     "dashboard": "Dashboard",
-    "copyright": "© 2025 RHNX. Seluruh hak cipta dilindungi."
+    "copyright": "© 2025 - 2026 KYUU. Seluruh hak cipta dilindungi."
   }
 }
