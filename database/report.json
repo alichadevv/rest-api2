@@ -1,6 +1,6 @@
 [
   {
-    "id": "RPT-ct886lqo",
+    "id": "KYU-ct886lqo",
     "endpoint": "/api/ai/unwatermark",
     "method": "POST",
     "type": "error",
