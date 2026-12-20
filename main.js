@@ -9,7 +9,7 @@ import { db } from "./lib/db.js";
 import { getSafeUser } from "./lib/auth/helpers.js";
 import { registerUser } from "./lib/auth/register.js";
 import { loginUser } from "./lib/auth/login.js";
-const JWT_SECRET = process.env.JWT_SECRET || "secret";
+const JWT_SECRET = process.env.JWT_SECRET || "/z+UnxM8MsOgQjTjvoArcQ5fAgXXWesEafYmiTJhlPM=";
 
 export async function handleMain(
   req,
@@ -66,7 +66,7 @@ export async function handleMain(
         reports = [];
       }
       reports.unshift({
-        id: "RPT-" + Math.random().toString(36).slice(2, 10),
+        id: "KYU-" + Math.random().toString(36).slice(2, 10),
         endpoint: body.endpoint || "unknown",
         method: body.method || "GET",
         type: body.type || "unknown",
