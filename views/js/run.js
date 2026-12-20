@@ -28,7 +28,7 @@ function loadFolderName() {
   if (!folderNameEl) return;
   const formatted = formatFolderName(folderSlug);
   folderNameEl.textContent = formatted;
-  document.title = `${formatted} • RHNX`;
+  document.title = `${formatted} • KYUU`;
 }
 
 function loadRunMeta() {
