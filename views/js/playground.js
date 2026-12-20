@@ -2,8 +2,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ini sesuikan yah domain nya kalo udah di public web nya ganti pake domaian kamu
 const BASE_DOMAIN =
-  globalThis.location?.hostname === "localhost"
-    ? "http://localhost:3000"
+  globalThis.location?.hostname === "kyuuapi.kynoey.my.id"
+    ? "https://kyuuapi.kynoey.my.id"
     : "https://kyuuapi.kynoey.my.id"; // ganti aja
 
 
