@@ -2,10 +2,10 @@ import formidable from "formidable";
 import fs from "fs";
 import path from "path";
 
-import uploadToRhnx from "../../lib/scrape/cdnyuki.js";
+import uploadToKyuu from "../../lib/scrape/cdnkyuu.js";
 
 export default {
-  path: "/api/uploader/cdnyuki",
+  path: "/api/uploader/cdnkyuu",
   method: "POST",
 
   access: {
@@ -14,11 +14,11 @@ export default {
 
   info: [
     {
-      name: "cdnyuki",
+      name: "cdnkyuu",
       status: "Ready",
       method: "POST",
 
-      desc: "Upload file ke CDN YUKI",
+      desc: "Upload file ke CDN KYUU",
 
       access: {
         register: true,
@@ -89,7 +89,7 @@ export default {
 
           filepath = file.filepath;
 
-          const upload = await uploadToRhnx(filepath);
+          const upload = await uploadToKyuu(filepath);
 
           if (fs.existsSync(filepath)) {
             fs.unlinkSync(filepath);
