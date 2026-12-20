@@ -17,8 +17,8 @@
   },
 
   "ecosystem": {
-    "subtitle": "REST-api Ecosystem",
-    "title": "REST-API ecosystem",
+    "subtitle": "kyuuapi Ecosystem",
+    "title": "kyuuapi ecosystem",
     "description": "AI, Downloader, Search, Tools and more connected in one modern REST API platform."
   },
 
@@ -119,6 +119,6 @@
     "docs": "Documentation",
     "pricing": "Pricing",
     "dashboard": "Dashboard",
-    "copyright": "© 2025 RHNX. All rights reserved."
+    "copyright": "© 2025 - 2026 KYUU. All rights reserved."
   }
 }
