@@ -344,12 +344,19 @@ if (pathname === "/auth/google/callback") {
     });
   }
 
-  if (pathname.startsWith("/api/")) {
-    return json(res, 404, {
-      status: false,
-      message: "API endpoint tidak ditemukan",
-      path: pathname,
-      method: req.method
-    });
-  }
+  
+if ((pathname === "/api" || pathname === "/api/") && req.method === "GET") {
+  return json(res, 200, {
+    status: true,
+    creator: "Kyuu",
+    message: "Kyuu API is running!",
+    endpoints: {
+      login: "POST /api/login",
+      register: "POST /api/register",
+      report: "POST /api/report",
+      updateProfile: "POST /api/update-profile"
+    }
+  });
+}
+
 return false;
