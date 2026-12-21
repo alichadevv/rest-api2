@@ -42,45 +42,68 @@ export async function handleMain(
 
   if (pathname === "/api/report" && req.method === "POST") {
     let body = "";
-
-    req.on("data", (chunk) => {
-      body += chunk;
-    });
+    req.on("data", chunk => body += chunk);
+    
     return req.on("end", async () => {
       try {
         body = JSON.parse(body);
       } catch {
-        body = {};
+        return json(res, 400, {
+          status: false,
+          message: "JSON tidak valid"
+        });
       }
+      
       const reportPath = path.join(__dirname, "database/report.json");
-      if (!fs.existsSync(reportPath)) {
-        fs.writeFileSync(reportPath, "[]");
-      }
-      let reports;
+      
       try {
-        reports = JSON.parse(fs.readFileSync(reportPath, "utf8"));
-        if (!Array.isArray(reports)) {
+        fs.mkdirSync(path.dirname(reportPath), {recursive: true});
+        
+        if (!fs.existsSync(reportPath)) {
+          fs.writeFileSync(reportPath, "[]");
+        }
+        let reports = [];
+        
+        try {
+          reports = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+          
+          if (!Array.isArray(reports)) {
+            reports = [];
+          }
+        } catch {
           reports = [];
         }
-      } catch {
-        reports = [];
-      }
-      reports.unshift({
-        id: "KYU-" + Math.random().toString(36).slice(2, 10),
-        endpoint: body.endpoint || "unknown",
+        reports.unshift({
+          id: "KYU-" + Math.random().toString(36).slice(2, 10),
+          endpoint: body.endpoint || "unknown",
         method: body.method || "GET",
         type: body.type || "unknown",
         detail: body.detail || "no detail",
         output: body.output || null,
-        createdAt: new Date().toISOString(),
+        createdAt: new Date().toISOString()
       });
-      fs.writeFileSync(reportPath, JSON.stringify(reports, null, 2));
+
+      fs.writeFileSync(
+        reportPath,
+        JSON.stringify(reports, null, 2)
+      );
+
       return json(res, 200, {
         status: true,
-        message: "Report berhasil dikirim",
+        message: "Report berhasil dikirim"
       });
-    });
-  }
+
+    } catch (err) {
+      console.error("[REPORT ERROR]", err);
+
+      return json(res, 500, {
+        status: false,
+        message: "Gagal menyimpan report"
+      });
+    }
+  });
+}
+
     
   if (req.method === "GET" && pathname === "/api/changelog") {
     const filePath = path.join(__dirname, "database/changelog.json");
@@ -98,36 +121,67 @@ export async function handleMain(
 
   if (pathname === "/api/register" && req.method === "POST") {
     let body = "";
-
-    req.on("data", (chunk) => (body += chunk));
-
+    req.on("data", chunk => body += chunk);
+    
     return req.on("end", async () => {
       try {
         body = JSON.parse(body);
       } catch {
-        body = {};
+        return json(res, 400, {
+          status: false,
+          message: "JSON tidak valid"
+        });
       }
-
-      const result = await registerUser(req, body);
-
-      return json(res, result.status ? 200 : 400, result);
+      
+      try {
+        const result = await registerUser(req, body);
+        
+        return json(
+          res,
+          result.status ? 200 : 400,
+          result
+        );
+      } catch (err) {
+        console.error("[REGISTER ERROR]", err);
+        
+        return json(res, 500, {
+          status: false,
+          message: "Gagal melakukan registrasi"
+        });
+      }
     });
   }
 
   if (pathname === "/api/login" && req.method === "POST") {
     let body = "";
-
-    req.on("data", (chunk) => (body += chunk));
-
+    req.on("data", chunk => body += chunk);
+    
     return req.on("end", async () => {
       try {
         body = JSON.parse(body);
       } catch {
-        body = {};
+        return json(res, 400, {
+          status: false,
+          message: "JSON tidak valid"
+        });
       }
-
-      const result = await loginUser(req, body);
-      return json(res, result.status ? 200 : 401, result);
+      
+      try {
+        const result = await loginUser(req, body);
+        
+        return json(
+          res,
+          result.status ? 200 : 401,
+          result
+        );
+      } catch (err) {
+        console.error("[LOGIN ERROR]", err);
+        
+        return json(res, 500, {
+          status: false,
+          message: "Gagal melakukan login"
+        });
+      }
     });
   }
 
@@ -227,66 +281,75 @@ if (pathname === "/auth/google/callback") {
 
   if (pathname === "/api/update-profile" && req.method === "POST") {
     let body = "";
-
-    req.on("data", (chunk) => (body += chunk));
-
+    req.on("data", chunk => body += chunk);
     return req.on("end", async () => {
       try {
         body = JSON.parse(body);
       } catch {
-        body = {};
+        return json(res, 400, {
+          status: false,
+          message: "JSON tidak valid"
+        });
       }
-
-      const token = req.headers["authorization"];
-
+      const token = req.headers.authorization;
+     
       if (!token) {
         return json(res, 401, {
           status: false,
-          message: "Token tidak ada",
+          message: "Token tidak ada"
         });
       }
-
+      
       try {
         const decoded = jwt.verify(token, JWT_SECRET);
-
-        const user = db.data.users.find((u) => u.id === decoded.id);
-
+        const user = db.data.users.find(u => u.id === decoded.id);
         if (!user) {
           return json(res, 404, {
             status: false,
-            message: "User tidak ditemukan",
+            message: "User tidak ditemukan"
           });
         }
-
-        // update data
-        if (body.name) user.name = body.name;
-
-        if (body.bio) user.bio = body.bio;
-
-        if (body.avatar) user.avatar = body.avatar;
-
+        
+        if (body.name !== undefined) {
+          user.name = body.name;
+        }
+        
+        if (body.bio !== undefined) {
+          user.bio = body.bio;
+        }
+        
+        if (body.avatar !== undefined) {
+          user.avatar = body.avatar;
+        }
+        
         if (body.phone && !user.phone) {
           user.phone = body.phone;
         }
-
+        
         user.updatedAt = new Date().toISOString();
-
-        db.save();
-
+        await db.save();
+        
         return json(res, 200, {
           status: true,
           message: "Profile berhasil diupdate",
-          user: getSafeUser(user),
+          user: getSafeUser(user)
         });
       } catch (err) {
-        console.error(err);
-
+        console.error("[UPDATE PROFILE ERROR]", err);
         return json(res, 401, {
           status: false,
-          message: "Token tidak valid",
+          message: "Token tidak valid"
         });
       }
     });
   }
-  return false;
-}
+
+  if (pathname.startsWith("/api/")) {
+    return json(res, 404, {
+      status: false,
+      message: "API endpoint tidak ditemukan",
+      path: pathname,
+      method: req.method
+    });
+  }
+return false;
