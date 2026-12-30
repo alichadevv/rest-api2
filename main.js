@@ -9,7 +9,12 @@ import { db } from "./lib/db.js";
 import { getSafeUser } from "./lib/auth/helpers.js";
 import { registerUser } from "./lib/auth/register.js";
 import { loginUser } from "./lib/auth/login.js";
-const JWT_SECRET = process.env.JWT_SECRET || "/z+UnxM8MsOgQjTjvoArcQ5fAgXXWesEafYmiTJhlPM=";
+const JWT_SECRET = process.env.JWT_SECRET || "secret";
+import {
+  getGitHubFile,
+  saveGitHubFile
+} from "./lib/github.js";
+
 
 export async function handleMain(
   req,
@@ -40,70 +45,74 @@ export async function handleMain(
     return json(res, 200, endpoints);
   }
 
-  if (pathname === "/api/report" && req.method === "POST") {
-    let body = "";
-    req.on("data", chunk => body += chunk);
-    
-    return req.on("end", async () => {
+  iif (pathname === "/api/report" && req.method === "POST") {
+  let body = "";
+
+  req.on("data", (chunk) => {
+    body += chunk;
+  });
+
+  return req.on("end", async () => {
+    try {
       try {
         body = JSON.parse(body);
       } catch {
-        return json(res, 400, {
-          status: false,
-          message: "JSON tidak valid"
-        });
+        body = {};
       }
-      
-      const reportPath = path.join(__dirname, "database/report.json");
-      
-      try {
-        fs.mkdirSync(path.dirname(reportPath), {recursive: true});
-        
-        if (!fs.existsSync(reportPath)) {
-          fs.writeFileSync(reportPath, "[]");
-        }
-        let reports = [];
-        
+
+      const reportPath = "database/report.json";
+
+      // Ambil database report dari GitHub
+      const githubFile = await getGitHubFile(reportPath);
+
+      let reports = [];
+
+      if (githubFile.content) {
         try {
-          reports = JSON.parse(fs.readFileSync(reportPath, "utf8"));
-          
+          reports = JSON.parse(githubFile.content);
+
           if (!Array.isArray(reports)) {
             reports = [];
           }
         } catch {
           reports = [];
         }
-        reports.unshift({
-          id: "KYU-" + Math.random().toString(36).slice(2, 10),
-          endpoint: body.endpoint || "unknown",
+      }
+
+      // Tambahkan laporan terbaru
+      reports.unshift({
+        id: "KYUU-" + Math.random().toString(36).slice(2, 10),
+        endpoint: body.endpoint || "unknown",
         method: body.method || "GET",
         type: body.type || "unknown",
         detail: body.detail || "no detail",
         output: body.output || null,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       });
 
-      fs.writeFileSync(
+      // Simpan kembali ke GitHub
+      await saveGitHubFile(
         reportPath,
-        JSON.stringify(reports, null, 2)
+        JSON.stringify(reports, null, 2),
+        githubFile.sha
       );
 
       return json(res, 200, {
         status: true,
-        message: "Report berhasil dikirim"
+        message: "Report berhasil dikirim",
       });
 
-    } catch (err) {
-      console.error("[REPORT ERROR]", err);
+    } catch (error) {
+      console.error("[REPORT GITHUB ERROR]", error);
 
       return json(res, 500, {
         status: false,
-        message: "Gagal menyimpan report"
+        message: "Gagal menyimpan report",
+        error: error.message,
       });
     }
   });
 }
-
     
   if (req.method === "GET" && pathname === "/api/changelog") {
     const filePath = path.join(__dirname, "database/changelog.json");
@@ -121,67 +130,36 @@ export async function handleMain(
 
   if (pathname === "/api/register" && req.method === "POST") {
     let body = "";
-    req.on("data", chunk => body += chunk);
-    
+
+    req.on("data", (chunk) => (body += chunk));
+
     return req.on("end", async () => {
       try {
         body = JSON.parse(body);
       } catch {
-        return json(res, 400, {
-          status: false,
-          message: "JSON tidak valid"
-        });
+        body = {};
       }
-      
-      try {
-        const result = await registerUser(req, body);
-        
-        return json(
-          res,
-          result.status ? 200 : 400,
-          result
-        );
-      } catch (err) {
-        console.error("[REGISTER ERROR]", err);
-        
-        return json(res, 500, {
-          status: false,
-          message: "Gagal melakukan registrasi"
-        });
-      }
+
+      const result = await registerUser(req, body);
+
+      return json(res, result.status ? 200 : 400, result);
     });
   }
 
   if (pathname === "/api/login" && req.method === "POST") {
     let body = "";
-    req.on("data", chunk => body += chunk);
-    
+
+    req.on("data", (chunk) => (body += chunk));
+
     return req.on("end", async () => {
       try {
         body = JSON.parse(body);
       } catch {
-        return json(res, 400, {
-          status: false,
-          message: "JSON tidak valid"
-        });
+        body = {};
       }
-      
-      try {
-        const result = await loginUser(req, body);
-        
-        return json(
-          res,
-          result.status ? 200 : 401,
-          result
-        );
-      } catch (err) {
-        console.error("[LOGIN ERROR]", err);
-        
-        return json(res, 500, {
-          status: false,
-          message: "Gagal melakukan login"
-        });
-      }
+
+      const result = await loginUser(req, body);
+      return json(res, result.status ? 200 : 401, result);
     });
   }
 
@@ -281,82 +259,66 @@ if (pathname === "/auth/google/callback") {
 
   if (pathname === "/api/update-profile" && req.method === "POST") {
     let body = "";
-    req.on("data", chunk => body += chunk);
+
+    req.on("data", (chunk) => (body += chunk));
+
     return req.on("end", async () => {
       try {
         body = JSON.parse(body);
       } catch {
-        return json(res, 400, {
-          status: false,
-          message: "JSON tidak valid"
-        });
+        body = {};
       }
-      const token = req.headers.authorization;
-     
+
+      const token = req.headers["authorization"];
+
       if (!token) {
         return json(res, 401, {
           status: false,
-          message: "Token tidak ada"
+          message: "Token tidak ada",
         });
       }
-      
+
       try {
         const decoded = jwt.verify(token, JWT_SECRET);
-        const user = db.data.users.find(u => u.id === decoded.id);
+
+        const user = db.data.users.find((u) => u.id === decoded.id);
+
         if (!user) {
           return json(res, 404, {
             status: false,
-            message: "User tidak ditemukan"
+            message: "User tidak ditemukan",
           });
         }
-        
-        if (body.name !== undefined) {
-          user.name = body.name;
-        }
-        
-        if (body.bio !== undefined) {
-          user.bio = body.bio;
-        }
-        
-        if (body.avatar !== undefined) {
-          user.avatar = body.avatar;
-        }
-        
+
+        // update data
+        if (body.name) user.name = body.name;
+
+        if (body.bio) user.bio = body.bio;
+
+        if (body.avatar) user.avatar = body.avatar;
+
         if (body.phone && !user.phone) {
           user.phone = body.phone;
         }
-        
+
         user.updatedAt = new Date().toISOString();
-        await db.save();
-        
+
+        db.save();
+
         return json(res, 200, {
           status: true,
           message: "Profile berhasil diupdate",
-          user: getSafeUser(user)
+          user: getSafeUser(user),
         });
       } catch (err) {
-        console.error("[UPDATE PROFILE ERROR]", err);
+        console.error(err);
+
         return json(res, 401, {
           status: false,
-          message: "Token tidak valid"
+          message: "Token tidak valid",
         });
       }
     });
   }
-
-  
-if ((pathname === "/api" || pathname === "/api/") && req.method === "GET") {
-  return json(res, 200, {
-    status: true,
-    creator: "Kyuu",
-    message: "Kyuu API is running!",
-    endpoints: {
-      login: "POST /api/login",
-      register: "POST /api/register",
-      report: "POST /api/report",
-      updateProfile: "POST /api/update-profile"
-    }
-  });
+  return false;
 }
-
-return false;
